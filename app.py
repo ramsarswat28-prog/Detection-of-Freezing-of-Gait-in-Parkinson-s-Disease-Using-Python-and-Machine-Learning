@@ -1,3 +1,227 @@
+import streamlit as st
+import pandas as pd
+import joblib
+
+# ---------------------------------------------------------
+# PAGE CONFIGURATION
+# ---------------------------------------------------------
+st.set_page_config(
+    page_title="FoG Detection | Movement Analysis",
+    page_icon="🚶",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# ---------------------------------------------------------
+# PROFESSIONAL UI STYLING
+# ---------------------------------------------------------
+st.markdown("""
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Inter', sans-serif;
+    }
+    .stApp {
+        background: linear-gradient(135deg, #0b1220 0%, #101b2d 55%, #13243a 100%);
+        color: #f4f7fb;
+    }
+    [data-testid="stSidebar"] {
+        background: #0a1423;
+        border-right: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    [data-testid="stSidebar"] * {
+        color: #e7eef8;
+    }
+    .hero {
+        padding: 28px 30px;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 20px;
+        background: linear-gradient(115deg, rgba(25, 48, 77, .98), rgba(16, 35, 58, .96));
+        margin-bottom: 22px;
+    }
+    .eyebrow {
+        color: #7dd3fc;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .hero h1 {
+        color: #ffffff;
+        font-size: clamp(28px, 4vw, 42px);
+        margin: 8px 0 6px 0;
+        font-weight: 800;
+    }
+    .hero p {
+        color: #c7d5e6;
+        font-size: 15px;
+        margin: 0;
+    }
+    .section-title {
+        color: #f8fafc;
+        font-size: 22px;
+        font-weight: 700;
+        margin: 18px 0 12px 0;
+    }
+    .info-card {
+        background: rgba(22, 39, 61, .92);
+        border: 1px solid rgba(148, 163, 184, .20);
+        border-radius: 16px;
+        padding: 18px 20px;
+        min-height: 112px;
+    }
+    .info-label {
+        color: #9fb2c9;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    .info-value {
+        color: #ffffff;
+        font-size: 25px;
+        font-weight: 800;
+        margin-top: 8px;
+    }
+    .muted {
+        color: #a9bbcf;
+        font-size: 13px;
+    }
+    div[data-testid="stMetric"] {
+        background: rgba(22, 39, 61, .92);
+        border: 1px solid rgba(148, 163, 184, .20);
+        border-radius: 14px;
+        padding: 15px;
+    }
+    div[data-testid="stMetric"] label {
+        color: #a9bbcf !important;
+    }
+    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+        color: #ffffff !important;
+    }
+    .stButton button, .stDownloadButton button {
+        border-radius: 10px;
+        font-weight: 700;
+    }
+    .result-normal {
+        border-left: 5px solid #34d399;
+        background: rgba(16, 65, 58, .55);
+        border-radius: 12px;
+        padding: 16px 18px;
+    }
+    .result-fog {
+        border-left: 5px solid #fb7185;
+        background: rgba(83, 34, 51, .55);
+        border-radius: 12px;
+        padding: 16px 18px;
+    }
+    .footer {
+        color: #8195ad;
+        font-size: 12px;
+        text-align: center;
+        padding: 24px 0 8px 0;
+    }
+    .stAlert {
+        border-radius: 12px;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# ---------------------------------------------------------
+# LOAD EXISTING MODEL BUNDLE
+# ---------------------------------------------------------
+@st.cache_resource
+def load_model():
+    bundle = joblib.load("gait_model_bundle.pkl")
+    return bundle["model"], bundle["feature_names"]
+
+try:
+    model, feature_names = load_model()
+except Exception as exc:
+    st.error("Model file load nahi ho paayi. GitHub repository mein `gait_model_bundle.pkl` file check karein.")
+    st.code(str(exc))
+    st.stop()
+
+# ---------------------------------------------------------
+# SIDEBAR NAVIGATION
+# ---------------------------------------------------------
+with st.sidebar:
+    st.markdown("## 🚶 FoG Detection")
+    st.caption("Movement Analysis System")
+    st.divider()
+    page = st.radio(
+        "NAVIGATION",
+        ["Home", "Upload & Predict", "About Project"],
+        label_visibility="visible"
+    )
+    st.divider()
+    st.markdown("**Project**")
+    st.caption("Freezing of Gait Detection")
+    st.caption("Python • Machine Learning • Streamlit")
+    st.divider()
+    st.caption("Educational project — not a medical diagnostic tool.")
+
+# ---------------------------------------------------------
+# HOME PAGE
+# ---------------------------------------------------------
+if page == "Home":
+    st.markdown("""
+    <div class="hero">
+        <div class="eyebrow">Machine Learning Application</div>
+        <h1>Freezing of Gait Detection</h1>
+        <p>Parkinson's Disease Movement Pattern Analysis</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("### Welcome")
+    st.write(
+        "This application analyses extracted movement features from sensor data "
+        "and predicts whether a movement window is Normal Movement or a possible "
+        "Freezing of Gait (FoG) pattern."
+    )
+
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        st.markdown("""
+        <div class="info-card">
+            <div class="info-label">Input format</div>
+            <div class="info-value">CSV</div>
+            <div class="muted">Extracted movement features</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with c2:
+        st.markdown(f"""
+        <div class="info-card">
+            <div class="info-label">Required features</div>
+            <div class="info-value">{len(feature_names)}</div>
+            <div class="muted">Model input columns</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with c3:
+        st.markdown("""
+        <div class="info-card">
+            <div class="info-label">Output classes</div>
+            <div class="info-value">2</div>
+            <div class="muted">Normal / Freezing</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown('<div class="section-title">How to use</div>', unsafe_allow_html=True)
+    st.markdown("""
+    1. Open **Upload & Predict** from the sidebar.
+    2. Upload a CSV containing the extracted movement features.
+    3. Review the prediction results and FoG probability.
+    4. Download the results as a CSV file if needed.
+    """)
+    st.info(
+        "Important: Upload the feature CSV generated by your project. "
+        "This app does not currently accept raw sensor TXT files."
+    )
+
+# ---------------------------------------------------------
+# UPLOAD AND PREDICTION PAGE
+# ---------------------------------------------------------
 elif page == "Upload & Predict":
     st.markdown("""
     <div class="hero">
